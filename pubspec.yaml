@@ -1,0 +1,47 @@
+
+name: piposmart_app
+description: "Piposmart Laundry Management System"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  provider: ^6.1.5
+  shared_preferences: ^2.5.3
+  google_fonts: ^6.2.1
+  intl: ^0.20.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/
+    - assets/images/layanan/
+    - assets/bank/
+    - assets/laporan/
+    - assets/E-Wallet/
+    - assets/no-data/
+    - assets/icons/
+    - assets/icons/home/
+    - assets/icons/notification/
+    - assets/icons/pengeluaran/
+    - assets/icons/setting_screen/
+    - assets/icons/logo/
+    - assets/onboarding/
+    - assets/onboarding/1/
+    - assets/onboarding/2/
+    - assets/onboarding/3/
+    - assets/maskot/
