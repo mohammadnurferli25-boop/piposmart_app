@@ -8,7 +8,7 @@ class PiposmartApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Piposmart',
+      title: 'AyoCuci',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -28,9 +28,9 @@ class PiposmartApp extends StatelessWidget {
 }
 
 class Pipo {
-  static const red = Color(0xFFC90000);
-  static const deepRed = Color(0xFFA90000);
-  static const paleRed = Color(0xFFFFEEEE);
+  static const red = Color(0xFFF45B3C);
+  static const deepRed = Color(0xFFF9822B);
+  static const paleRed = Color(0xFFFFF0EB);
   static const green = Color(0xFF35A853);
   static const yellow = Color(0xFFFFC928);
   static const blue = Color(0xFF2196D2);
@@ -136,14 +136,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const CircleAvatar(
-                        radius: 38,
-                        backgroundColor: Pipo.paleRed,
-                        child: Icon(Icons.local_laundry_service_rounded, color: Pipo.red, size: 42),
-                      ),
-                      const SizedBox(height: 14),
-                      const Text('PIPOSMART', textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900, color: Pipo.red, letterSpacing: 1.2)),
+                      const Image(image: AssetImage('assets/icons/logo/logo_login_screen.webp'), height: 56),
+                      const SizedBox(height: 8),
                       const Text('Laundry Management System', textAlign: TextAlign.center,
                         style: TextStyle(color: Pipo.muted)),
                       const SizedBox(height: 30),
@@ -191,7 +185,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                       const SizedBox(height: 18),
-                      const Text('Powered by Piposmart', textAlign: TextAlign.center,
+                      const Text('Powered by AyoCuci', textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 11, color: Pipo.muted)),
                     ],
                   ),
@@ -226,370 +220,45 @@ class _PiposmartShellState extends State<PiposmartShell> {
 
   @override
   Widget build(BuildContext context) {
+    void refresh() => setState(() {});
     final pages = [
-      HomeTab(
-        customers: customers,
-        orders: orders,
-        expenses: expenses,
-        revenue: revenue,
-        totalExpense: totalExpense,
-        onNavigate: (index) => setState(() => tab = index),
-        onOpen: (page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page)).then((_) => setState(() {})),
-      ),
-      TransactionsTab(orders: orders, customers: customers, onChanged: () => setState(() {})),
+      RefHome(customers: customers, orders: orders, expenses: expenses,
+        revenue: revenue, totalExpense: totalExpense,
+        onNavigate: (i) => setState(() => tab = i),
+        onOpen: (page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page)).then((_) => refresh())),
+      RefTransactions(orders: orders, customers: customers, onChanged: refresh),
       const ScanTab(),
-      StatusTab(orders: orders, onChanged: () => setState(() {})),
-      AccountTab(onLogout: () => Navigator.pushAndRemoveUntil(
-        context, MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false,
-      )),
+      RefStatus(orders: orders, onDetail: () => setState(() => tab = 1)),
+      RefAccount(onLogout: () => Navigator.pushAndRemoveUntil(
+          context, MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false)),
     ];
+    NavigationDestination item(String file, String label) {
+      final image = AssetImage('assets/icons/home/$file.webp');
+      return NavigationDestination(
+          icon: ImageIcon(image, color: Pipo.muted),
+          selectedIcon: ImageIcon(image, color: Pipo.red), label: label);
+    }
 
     return Scaffold(
-      body: SafeArea(child: IndexedStack(index: tab, children: pages)),
+      backgroundColor: Pipo.red,
+      body: SafeArea(bottom: false, child: ColoredBox(color: Pipo.bg,
+          child: IndexedStack(index: tab, children: pages))),
       bottomNavigationBar: NavigationBar(
-        height: 66,
         selectedIndex: tab,
-        onDestinationSelected: (value) => setState(() => tab = value),
+        onDestinationSelected: (v) => setState(() => tab = v),
         backgroundColor: Colors.white,
-        indicatorColor: Pipo.paleRed,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home, color: Pipo.red), label: 'Beranda'),
-          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long, color: Pipo.red), label: 'Transaksi'),
-          NavigationDestination(icon: Icon(Icons.qr_code_scanner), selectedIcon: Icon(Icons.qr_code_scanner, color: Pipo.red), label: 'Scan'),
-          NavigationDestination(icon: Icon(Icons.track_changes_outlined), selectedIcon: Icon(Icons.track_changes, color: Pipo.red), label: 'Status'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person, color: Pipo.red), label: 'Akun'),
+        indicatorColor: Colors.transparent,
+        destinations: [
+          item('Home', 'Beranda'),
+          item('Ringkasan', 'Transaksi'),
+          const NavigationDestination(label: 'Scan', icon: CircleAvatar(
+              radius: 22, backgroundColor: Pipo.red,
+              child: Icon(Icons.qr_code_scanner, color: Colors.white))),
+          item('Status', 'Status'),
+          item('Profile', 'Akun'),
         ],
       ),
     );
-  }
-}
-
-class HomeTab extends StatelessWidget {
-  final List<Customer> customers;
-  final List<LaundryOrder> orders;
-  final List<Expense> expenses;
-  final int revenue;
-  final int totalExpense;
-  final ValueChanged<int> onNavigate;
-  final ValueChanged<Widget> onOpen;
-
-  const HomeTab({
-    super.key, required this.customers, required this.orders, required this.expenses,
-    required this.revenue, required this.totalExpense, required this.onNavigate, required this.onOpen,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final completed = orders.where((o) => o.status == 'Selesai').length;
-    return ListView(
-      padding: EdgeInsets.zero,
-      children: [
-        Container(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-          decoration: const BoxDecoration(
-            color: Pipo.red,
-            borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const CircleAvatar(backgroundColor: Colors.white24, child: Icon(Icons.storefront, color: Colors.white)),
-                  const SizedBox(width: 11),
-                  const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Piposmart', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
-                    Text('Owner • Outlet Laundry', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                  ])),
-                  IconButton(onPressed: () => toast(context, 'Belum ada notifikasi.'), icon: const Icon(Icons.notifications_none, color: Colors.white)),
-                ],
-              ),
-              const SizedBox(height: 17),
-              const Text('Hai, selamat datang!', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
-              const Text('Semangat tingkatkan omzet outlet hari ini.', style: TextStyle(color: Colors.white70, fontSize: 12)),
-              const SizedBox(height: 20),
-              Container(
-                padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(30)),
-                child: Row(children: [
-                  _headerPill('Keuangan', true),
-                  _headerPill('Ringkasan', false),
-                  _headerPill('Outlet', false),
-                ]),
-              ),
-            ],
-          ),
-        ),
-        Transform.translate(
-          offset: const Offset(0, -1),
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 12),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-            child: Column(children: [
-              Row(children: [
-                Expanded(child: _financeTile('Pendapatan Bersih', rupiah(revenue), Icons.account_balance_wallet, const Color(0xFFE5F4E6))),
-                const SizedBox(width: 9),
-                Expanded(child: _financeTile('Penjualan', rupiah(revenue), Icons.bar_chart, const Color(0xFFFFF4D9))),
-              ]),
-              const SizedBox(height: 9),
-              Row(children: [
-                Expanded(child: _financeTile('Pengeluaran', rupiah(totalExpense), Icons.payments_outlined, const Color(0xFFE5F2FF))),
-                const SizedBox(width: 9),
-                Expanded(child: _financeTile('Pelanggan', '${customers.length}', Icons.people_outline, const Color(0xFFFFE8EE))),
-              ]),
-            ]),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 13, 16, 8),
-          child: GridView.count(
-            crossAxisCount: 4,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 18,
-            crossAxisSpacing: 8,
-            childAspectRatio: .82,
-            children: [
-              _homeMenu(context, 'Pesanan', Icons.local_laundry_service, const Color(0xFF3B9EDB), () => onNavigate(1)),
-              _homeMenu(context, 'Layanan', Icons.local_offer, const Color(0xFF21A5C5), () => onOpen(const ServicesScreen())),
-              _homeMenu(context, 'Pelanggan', Icons.people, const Color(0xFFD95A55), () => onOpen(CustomersScreen(customers: customers))),
-              _homeMenu(context, 'Karyawan', Icons.groups, const Color(0xFF777777), () => onOpen(const EmployeesScreen())),
-              _homeMenu(context, 'Tambah Outlet', Icons.store, const Color(0xFFE66D77), () => toast(context, 'Fitur outlet belum tersedia.')),
-              _homeMenu(context, 'Pengeluaran', Icons.payments, const Color(0xFF22A6A1), () => onOpen(ExpensesScreen(expenses: expenses))),
-              _homeMenu(context, 'Laporan Usaha', Icons.analytics, const Color(0xFF2B9B73), () => onOpen(ReportsScreen(orders: orders, expenses: expenses, customers: customers))),
-              _homeMenu(context, 'Lihat Semua', Icons.apps, const Color(0xFF555555), () => onOpen(AllFeaturesScreen(customers: customers, orders: orders, expenses: expenses))),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 25),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              const Expanded(child: Text('Ringkasan Pesanan', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold))),
-              TextButton(onPressed: () => onNavigate(3), child: const Text('Lihat status')),
-            ]),
-            Row(children: [
-              Expanded(child: _miniCount('Total Pesanan', '${orders.length}', Pipo.blue)),
-              const SizedBox(width: 8),
-              Expanded(child: _miniCount('Selesai', '$completed', Pipo.green)),
-            ]),
-          ]),
-        ),
-      ],
-    );
-  }
-
-  Widget _headerPill(String label, bool active) => Expanded(
-    child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: BoxDecoration(color: active ? Pipo.paleRed : Colors.white, borderRadius: BorderRadius.circular(24)),
-      child: Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: active ? FontWeight.bold : FontWeight.normal, color: active ? Pipo.red : Pipo.ink)),
-    ),
-  );
-
-  Widget _financeTile(String title, String value, IconData icon, Color color) => Container(
-    padding: const EdgeInsets.all(11),
-    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)),
-    child: Row(children: [
-      Icon(icon, size: 23, color: Pipo.muted),
-      const SizedBox(width: 7),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Pipo.muted)),
-        const SizedBox(height: 4),
-        Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-      ])),
-    ]),
-  );
-
-  Widget _homeMenu(BuildContext context, String label, IconData icon, Color color, VoidCallback action) => InkWell(
-    onTap: action,
-    borderRadius: BorderRadius.circular(12),
-    child: Column(children: [
-      Container(
-        width: 48, height: 48,
-        decoration: BoxDecoration(color: color.withValues(alpha: .13), borderRadius: BorderRadius.circular(15)),
-        child: Icon(icon, color: color, size: 26),
-      ),
-      const SizedBox(height: 7),
-      Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w500)),
-    ]),
-  );
-
-  Widget _miniCount(String title, String value, Color color) => Container(
-    padding: const EdgeInsets.all(15),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13)),
-    child: Row(children: [
-      CircleAvatar(radius: 17, backgroundColor: color.withValues(alpha: .13), child: Icon(Icons.receipt_long, color: color, size: 18)),
-      const SizedBox(width: 9),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-        Text(title, style: const TextStyle(fontSize: 10, color: Pipo.muted)),
-      ])),
-    ]),
-  );
-}
-
-class TransactionsTab extends StatefulWidget {
-  final List<LaundryOrder> orders;
-  final List<Customer> customers;
-  final VoidCallback onChanged;
-  const TransactionsTab({super.key, required this.orders, required this.customers, required this.onChanged});
-  @override
-  State<TransactionsTab> createState() => _TransactionsTabState();
-}
-
-class _TransactionsTabState extends State<TransactionsTab> {
-  String filter = 'Semua';
-  final search = TextEditingController();
-
-  @override
-  void dispose() { search.dispose(); super.dispose(); }
-
-  Color statusColor(String status) {
-    switch (status) {
-      case 'Selesai': return Pipo.green;
-      case 'Diproses': return Pipo.blue;
-      case 'Siap diambil': return Pipo.yellow;
-      default: return Pipo.purple;
-    }
-  }
-
-  Future<void> addOrder() async {
-    if (widget.customers.isEmpty) {
-      toast(context, 'Tambahkan pelanggan terlebih dahulu.');
-      return;
-    }
-    final order = await Navigator.push<LaundryOrder>(
-      context,
-      MaterialPageRoute(builder: (_) => AddOrderScreen(customers: widget.customers, number: widget.orders.length + 1)),
-    );
-    if (order != null) {
-      setState(() => widget.orders.insert(0, order));
-      widget.onChanged();
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final filtered = widget.orders.where((o) {
-      final matches = filter == 'Semua' || o.status == filter;
-      final q = search.text.toLowerCase();
-      return matches && (o.customer.name.toLowerCase().contains(q) || o.id.toLowerCase().contains(q));
-    }).toList();
-
-    return Column(children: [
-      Container(
-        color: Pipo.red,
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
-        child: Column(children: [
-          Row(children: [
-            const Expanded(child: Text('Transaksi Outlet', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold))),
-            IconButton(onPressed: addOrder, icon: const Icon(Icons.add_circle_outline, color: Colors.white)),
-          ]),
-          TextField(
-            controller: search,
-            onChanged: (_) => setState(() {}),
-            style: const TextStyle(color: Colors.white),
-            decoration: InputDecoration(
-              hintText: 'Cari transaksi',
-              hintStyle: const TextStyle(color: Colors.white70),
-              prefixIcon: const Icon(Icons.search, color: Colors.white),
-              filled: true,
-              fillColor: Colors.white.withValues(alpha: .15),
-              contentPadding: const EdgeInsets.symmetric(vertical: 4),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-            ),
-          ),
-        ]),
-      ),
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-        child: Row(children: [
-          for (final item in ['Semua', 'Diterima', 'Diproses', 'Siap diambil', 'Selesai'])
-            Padding(
-              padding: const EdgeInsets.only(right: 7),
-              child: ChoiceChip(
-                label: Text(item),
-                selected: filter == item,
-                onSelected: (_) => setState(() => filter = item),
-                selectedColor: Pipo.red,
-                labelStyle: TextStyle(color: filter == item ? Colors.white : Pipo.ink, fontSize: 11),
-                side: BorderSide(color: filter == item ? Pipo.red : Colors.black12),
-              ),
-            ),
-        ]),
-      ),
-      Expanded(
-        child: filtered.isEmpty
-            ? const EmptyState(icon: Icons.receipt_long, title: 'Belum ada transaksi', subtitle: 'Tekan tombol + untuk menambahkan transaksi.')
-            : ListView.builder(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-                itemCount: filtered.length,
-                itemBuilder: (context, index) {
-                  final order = filtered[index];
-                  final color = statusColor(order.status);
-                  return Card(
-                    color: Colors.white,
-                    elevation: 1,
-                    margin: const EdgeInsets.only(bottom: 11),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Row(children: [
-                          Expanded(child: Text(order.id, style: const TextStyle(color: Pipo.red, fontWeight: FontWeight.bold, fontSize: 12))),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                            decoration: BoxDecoration(color: color.withValues(alpha: .15), borderRadius: BorderRadius.circular(20)),
-                            child: Text(order.status, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold)),
-                          ),
-                        ]),
-                        const SizedBox(height: 10),
-                        Text(order.customer.name.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                        Text('${order.service} • ${order.weight} Kg', style: const TextStyle(color: Pipo.muted, fontSize: 12)),
-                        const SizedBox(height: 11),
-                        const Divider(height: 1),
-                        const SizedBox(height: 9),
-                        Row(children: [
-                          Expanded(child: Text(shortDate(order.date), style: const TextStyle(fontSize: 10, color: Pipo.muted))),
-                          Text(rupiah(order.price), style: const TextStyle(color: Pipo.red, fontWeight: FontWeight.bold)),
-                          PopupMenuButton<String>(
-                            padding: EdgeInsets.zero,
-                            onSelected: (value) {
-                              setState(() => order.status = value);
-                              widget.onChanged();
-                            },
-                            itemBuilder: (_) => const [
-                              PopupMenuItem(value: 'Diterima', child: Text('Diterima')),
-                              PopupMenuItem(value: 'Diproses', child: Text('Diproses')),
-                              PopupMenuItem(value: 'Siap diambil', child: Text('Siap diambil')),
-                              PopupMenuItem(value: 'Selesai', child: Text('Selesai')),
-                            ],
-                            icon: const Icon(Icons.more_vert, size: 19),
-                          ),
-                        ]),
-                      ]),
-                    ),
-                  );
-                },
-              ),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-        child: SizedBox(
-          width: double.infinity,
-          child: ElevatedButton.icon(
-            onPressed: addOrder,
-            icon: const Icon(Icons.add),
-            label: const Text('Tambah Transaksi'),
-            style: ElevatedButton.styleFrom(backgroundColor: Pipo.red, foregroundColor: Colors.white),
-          ),
-        ),
-      ),
-    ]);
   }
 }
 
@@ -690,83 +359,6 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
   );
 }
 
-class StatusTab extends StatelessWidget {
-  final List<LaundryOrder> orders;
-  final VoidCallback onChanged;
-  const StatusTab({super.key, required this.orders, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    final done = orders.where((o) => o.status == 'Selesai').length;
-    final late = orders.where((o) => o.status != 'Selesai' && DateTime.now().difference(o.date).inDays > 2).length;
-    final pending = orders.where((o) => o.status != 'Selesai').length;
-    return Column(children: [
-      Container(
-        width: double.infinity,
-        color: Pipo.red,
-        padding: const EdgeInsets.fromLTRB(18, 19, 18, 22),
-        child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Status Orderan', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
-          SizedBox(height: 10),
-          Text('Hai, berikut ringkasan pesanan outlet Anda.', style: TextStyle(color: Colors.white70, fontSize: 12)),
-        ]),
-      ),
-      Expanded(
-        child: ListView(
-          padding: const EdgeInsets.all(14),
-          children: [
-            _statusBanner(context, 'Selesai', done, Pipo.purple, Icons.local_laundry_service, 'Pesanan yang telah diselesaikan'),
-            _statusBanner(context, 'Terlambat', late, Pipo.red, Icons.warning_amber_rounded, 'Pesanan melewati estimasi 2 hari'),
-            _statusBanner(context, 'Harus Selesai', pending, const Color(0xFFE8B93E), Icons.schedule, 'Pesanan yang masih berjalan'),
-            const SizedBox(height: 10),
-            const Text('Daftar pesanan', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            const SizedBox(height: 8),
-            if (orders.isEmpty)
-              const EmptyState(icon: Icons.checklist, title: 'Belum ada pesanan', subtitle: 'Pesanan yang dibuat akan tampil di sini.')
-            else
-              ...orders.map((o) => Card(
-                color: Colors.white,
-                child: ListTile(
-                  title: Text(o.customer.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Text('${o.id} • ${o.service}'),
-                  trailing: PopupMenuButton<String>(
-                    onSelected: (v) { o.status = v; onChanged(); },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'Diterima', child: Text('Diterima')),
-                      PopupMenuItem(value: 'Diproses', child: Text('Diproses')),
-                      PopupMenuItem(value: 'Siap diambil', child: Text('Siap diambil')),
-                      PopupMenuItem(value: 'Selesai', child: Text('Selesai')),
-                    ],
-                  ),
-                ),
-              )),
-          ],
-        ),
-      ),
-    ]);
-  }
-
-  Widget _statusBanner(BuildContext context, String title, int count, Color color, IconData icon, String subtitle) {
-    return Container(
-      height: 112,
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(14)),
-      child: Stack(children: [
-        Positioned(right: 15, top: 15, child: Icon(icon, size: 75, color: Colors.white.withValues(alpha: .20))),
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            Text('$count', style: const TextStyle(color: Colors.white, fontSize: 29, fontWeight: FontWeight.bold)),
-            Text(subtitle, style: const TextStyle(color: Colors.white70, fontSize: 10)),
-          ]),
-        ),
-      ]),
-    );
-  }
-}
-
 class ScanTab extends StatelessWidget {
   const ScanTab({super.key});
   @override
@@ -792,70 +384,6 @@ class ScanTab extends StatelessWidget {
         ),
       ]),
     ),
-  );
-}
-
-class AccountTab extends StatelessWidget {
-  final VoidCallback onLogout;
-  const AccountTab({super.key, required this.onLogout});
-  @override
-  Widget build(BuildContext context) => ListView(
-    padding: EdgeInsets.zero,
-    children: [
-      Container(
-        padding: const EdgeInsets.fromLTRB(20, 25, 20, 25),
-        decoration: const BoxDecoration(color: Pipo.red, borderRadius: BorderRadius.vertical(bottom: Radius.circular(20))),
-        child: const Row(children: [
-          CircleAvatar(radius: 30, backgroundColor: Colors.white24, child: Icon(Icons.person, color: Colors.white, size: 34)),
-          SizedBox(width: 14),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Piposmart Digital', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 17)),
-            Text('Owner • Mewing Laundry', style: TextStyle(color: Colors.white70, fontSize: 12)),
-            SizedBox(height: 6),
-            Text('Membership: 0 Hari', style: TextStyle(color: Colors.white, fontSize: 11)),
-          ])),
-          Icon(Icons.notifications_active_outlined, color: Colors.white),
-        ]),
-      ),
-      Container(
-        margin: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)),
-        child: Column(children: [
-          _accountItem(context, Icons.person_outline, 'Profil Saya', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()))),
-          _accountItem(context, Icons.print_outlined, 'Printer & Nota', () => toast(context, 'Pengaturan printer belum tersedia.')),
-          _accountItem(context, Icons.lock_outline, 'Ganti Password', () => toast(context, 'Fitur ganti password belum tersedia.')),
-          _accountItem(context, Icons.star_border, 'Berikan Ulasan', () => toast(context, 'Terima kasih atas dukungan Anda.')),
-          _accountItem(context, Icons.description_outlined, 'Syarat dan Ketentuan', () => toast(context, 'Informasi belum tersedia.')),
-          _accountItem(context, Icons.privacy_tip_outlined, 'Kebijakan Privasi', () => toast(context, 'Informasi belum tersedia.')),
-          _accountItem(context, Icons.info_outline, 'Tentang Kami', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutScreen()))),
-          _accountItem(context, Icons.share_outlined, 'Bagikan Aplikasi', () => toast(context, 'Terima kasih telah membagikan Piposmart.')),
-        ]),
-      ),
-      const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 18),
-        child: Text('Piposmart • Versi 1.0.0', style: TextStyle(color: Pipo.muted, fontSize: 11)),
-      ),
-      Padding(
-        padding: const EdgeInsets.all(14),
-        child: SizedBox(
-          width: double.infinity,
-          child: ElevatedButton.icon(
-            onPressed: onLogout,
-            icon: const Icon(Icons.logout),
-            label: const Text('KELUAR'),
-            style: ElevatedButton.styleFrom(backgroundColor: Pipo.red, foregroundColor: Colors.white),
-          ),
-        ),
-      ),
-    ],
-  );
-
-  Widget _accountItem(BuildContext context, IconData icon, String title, VoidCallback action) => ListTile(
-    dense: true,
-    leading: Icon(icon, color: Pipo.red),
-    title: Text(title, style: const TextStyle(fontSize: 13)),
-    trailing: const Icon(Icons.chevron_right, color: Pipo.muted, size: 19),
-    onTap: action,
   );
 }
 
@@ -1157,8 +685,8 @@ class ProfileScreen extends StatelessWidget {
     body: ListView(padding: const EdgeInsets.all(18), children: const [
       CircleAvatar(radius: 42, backgroundColor: Pipo.paleRed, child: Icon(Icons.person, size: 48, color: Pipo.red)),
       SizedBox(height: 14),
-      Text('Mario Wickacsono', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-      Text('Owner • Mewing Laundry', textAlign: TextAlign.center, style: TextStyle(color: Pipo.muted)),
+      Text('Piposmart', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+      Text('Owner • Piposmart Digital', textAlign: TextAlign.center, style: TextStyle(color: Pipo.muted)),
       SizedBox(height: 24),
       ListTile(leading: Icon(Icons.email_outlined), title: Text('Email'), subtitle: Text('owner@piposmart.id')),
       ListTile(leading: Icon(Icons.phone_outlined), title: Text('Nomor Telepon'), subtitle: Text('Belum diatur')),
@@ -1170,13 +698,11 @@ class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Tentang Piposmart')),
+    appBar: AppBar(title: const Text('Tentang AyoCuci')),
     body: const Center(child: Padding(
       padding: EdgeInsets.all(25),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.local_laundry_service, color: Pipo.red, size: 65),
-        SizedBox(height: 12),
-        Text('PIPOSMART', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: Pipo.red)),
+        Image(image: AssetImage('assets/icons/logo/logo_final.webp'), height: 90),
         SizedBox(height: 8),
         Text('Aplikasi manajemen laundry untuk membantu pengelolaan transaksi, pelanggan, dan operasional outlet.', textAlign: TextAlign.center, style: TextStyle(color: Pipo.muted)),
         SizedBox(height: 12),
@@ -1219,7 +745,7 @@ class EmptyState extends StatelessWidget {
     child: Padding(
       padding: const EdgeInsets.all(28),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 54, color: Colors.black26),
+        Image.asset('assets/no-data/${title.contains('pengeluaran') ? 'no data menu pengeluaran' : title.contains('pesanan') ? 'no_data_status' : title.contains('transaksi') ? 'no data ringkasan' : 'no data menu pelanggan'}.webp', height: 120),
         const SizedBox(height: 12),
         Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
         const SizedBox(height: 5),
@@ -1227,4 +753,384 @@ class EmptyState extends StatelessWidget {
       ]),
     ),
   );
+}
+
+// ================= Tampilan utama =================
+BoxDecoration _box([Color c = Colors.white, double r = 12]) => BoxDecoration(
+    color: c,
+    borderRadius: BorderRadius.circular(r),
+    boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 6, offset: Offset(0, 2))]);
+
+Widget _t(String s, {double size = 12, Color color = Pipo.ink, bool bold = false}) => Text(s,
+    style: TextStyle(fontSize: size, color: color, fontWeight: bold ? FontWeight.bold : FontWeight.normal));
+
+Widget _header(String title, [Widget? action]) => Container(
+    height: 56,
+    color: Pipo.red,
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    child: Row(children: [
+      Expanded(child: _t(title, size: 19, color: Colors.white)),
+      if (action != null) action,
+    ]));
+
+// ---------- Beranda ----------
+class RefHome extends StatefulWidget {
+  final List<Customer> customers;
+  final List<LaundryOrder> orders;
+  final List<Expense> expenses;
+  final int revenue, totalExpense;
+  final ValueChanged<int> onNavigate;
+  final ValueChanged<Widget> onOpen;
+  const RefHome({super.key, required this.customers, required this.orders, required this.expenses,
+      required this.revenue, required this.totalExpense, required this.onNavigate, required this.onOpen});
+  @override
+  State<RefHome> createState() => _RefHomeState();
+}
+
+class _RefHomeState extends State<RefHome> {
+  int tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final sales = widget.orders.fold(0, (s, o) => s + o.price);
+    final data = [
+      [('Pendapatan Bersih', '${widget.revenue - widget.totalExpense}'), ('Penjualan', '$sales'),
+        ('Pengeluaran', '${widget.totalExpense}'), ('Pendapatan Kotor', '${widget.revenue}')],
+      [('Total Pesanan', '${widget.orders.length}'), ('Selesai', '${widget.orders.where((o) => o.status == 'Selesai').length}'),
+        ('Berjalan', '${widget.orders.where((o) => o.status != 'Selesai').length}'), ('Pelanggan', '${widget.customers.length}')],
+      [('Outlet', '1'), ('Karyawan', '3'), ('Layanan', '4'), ('Pelanggan', '${widget.customers.length}')],
+    ][tab];
+    const colors = [Color(0xFFE3F3E1), Color(0xFFFFF3D6), Color(0xFFDDF0FC), Color(0xFFFFE1E7)];
+    final menu = <(String, String?, VoidCallback)>[
+      ('Pesanan', 'ic_baju', () => widget.onNavigate(1)),
+      ('Layanan', 'layanan', () => widget.onOpen(const ServicesScreen())),
+      ('Pelanggan', 'home/pelanggan_new', () => widget.onOpen(CustomersScreen(customers: widget.customers))),
+      ('Karyawan', 'home/karyawan_new', () => widget.onOpen(const EmployeesScreen())),
+      ('Tambah\nOutlet', 'outlet', () => toast(context, 'Fitur outlet belum tersedia.')),
+      ('Pengeluaran', 'pengeluaran', () => widget.onOpen(ExpensesScreen(expenses: widget.expenses))),
+      ('Laporan\nUsaha', 'laporan', () => widget.onOpen(ReportsScreen(orders: widget.orders, expenses: widget.expenses, customers: widget.customers))),
+      ('Lihat\nSemua', null, () => widget.onOpen(AllFeaturesScreen(customers: widget.customers, orders: widget.orders, expenses: widget.expenses))),
+    ];
+
+    Widget action(IconData i, String l) => InkWell(
+        onTap: () => toast(context, '$l belum tersedia.'),
+        child: Padding(
+            padding: const EdgeInsets.only(left: 18),
+            child: Column(children: [Icon(i, color: Colors.white), _t(l, size: 11, color: Colors.white)])));
+
+    return ListView(padding: EdgeInsets.zero, children: [
+      Container(
+        color: Pipo.red,
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+        child: Column(children: [
+          const Align(alignment: Alignment.centerLeft, child: Image(image: AssetImage('assets/icons/ic_logo_home.webp'), height: 26)),
+          const SizedBox(height: 12),
+          Row(children: [
+            const CircleAvatar(backgroundColor: Colors.white, child: Icon(Icons.person, color: Pipo.muted)),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              _t('Piposmart', size: 15, color: Colors.white, bold: true),
+              _t('Owner', color: Colors.white70),
+            ])),
+            const Icon(Icons.notifications_active_outlined, color: Colors.white, size: 28),
+          ]),
+          const SizedBox(height: 18),
+          Row(children: [
+            Expanded(child: _t('Hai, Mewing Laundry\nSemangat tingkatkan omset', color: Colors.white)),
+            action(Icons.history, 'History'),
+            action(Icons.account_balance_wallet, 'Top Up'),
+          ]),
+        ]),
+      ),
+      Container(
+        color: Pipo.red,
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: _box(Colors.white, 24),
+          child: Row(children: [
+            for (final (i, l) in ['Keuangan', 'Ringkasan', 'Outlet'].indexed)
+              Expanded(child: GestureDetector(
+                onTap: () => setState(() => tab = i),
+                child: Container(
+                  padding: const EdgeInsets.all(13),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: tab == i ? Pipo.paleRed : null, borderRadius: BorderRadius.circular(24)),
+                  child: _t(l, size: 13, color: tab == i ? Pipo.red : Pipo.ink),
+                ),
+              )),
+          ]),
+        ),
+      ),
+      Container(
+        margin: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(12),
+        decoration: _box(),
+        child: GridView.count(
+          crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 2.1,
+          children: [
+            for (final (i, d) in data.indexed)
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: colors[i], borderRadius: BorderRadius.circular(10)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center,
+                    children: [_t(d.$1, size: 11, color: Pipo.muted), _t(d.$2, size: 17)]),
+              ),
+          ],
+        ),
+      ),
+      Container(
+        margin: const EdgeInsets.symmetric(horizontal: 12),
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: _box(),
+        child: GridView.count(
+          crossAxisCount: 4, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), childAspectRatio: .8,
+          children: [
+            for (final (label, asset, tap) in menu)
+              InkWell(onTap: tap, child: Column(children: [
+                SizedBox(height: 48, child: asset == null
+                    ? const Icon(Icons.apps, size: 36)
+                    : Image.asset('assets/icons/$asset.webp')),
+                const SizedBox(height: 6),
+                Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11)),
+              ])),
+          ],
+        ),
+      ),
+      Align(
+        alignment: Alignment.centerRight,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: OutlinedButton.icon(
+              onPressed: () => toast(context, 'Belum ada promo.'),
+              icon: const Icon(Icons.card_giftcard),
+              label: const Text('Lihat Promo')),
+        ),
+      ),
+    ]);
+  }
+}
+
+// ---------- Transaksi ----------
+class RefTransactions extends StatefulWidget {
+  final List<LaundryOrder> orders;
+  final List<Customer> customers;
+  final VoidCallback onChanged;
+  const RefTransactions({super.key, required this.orders, required this.customers, required this.onChanged});
+  @override
+  State<RefTransactions> createState() => _RefTransactionsState();
+}
+
+class _RefTransactionsState extends State<RefTransactions> {
+  static const statuses = {'Semua': Pipo.ink, 'Diterima': Pipo.purple, 'Diproses': Pipo.blue,
+      'Siap diambil': Pipo.yellow, 'Selesai': Pipo.green};
+  String filter = 'Semua', query = '';
+  bool searching = false, newest = true;
+
+  Future<void> add() async {
+    if (widget.customers.isEmpty) return toast(context, 'Tambahkan pelanggan terlebih dahulu.');
+    final o = await Navigator.push<LaundryOrder>(context, MaterialPageRoute(
+        builder: (_) => AddOrderScreen(customers: widget.customers, number: widget.orders.length + 1)));
+    if (o == null) return;
+    widget.orders.add(o);
+    widget.onChanged();
+  }
+
+  Future<void> detail(LaundryOrder o) async {
+    final s = await showModalBottomSheet<String>(context: context, builder: (ctx) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(title: Text('${o.id} • ${o.customer.name}'), subtitle: Text('${o.service}, ${o.weight} Kg')),
+        for (final s in statuses.keys.skip(1))
+          ListTile(title: Text(s), trailing: s == o.status ? const Icon(Icons.check) : null,
+              onTap: () => Navigator.pop(ctx, s)),
+      ]),
+    ));
+    if (s == null) return;
+    o.status = s;
+    widget.onChanged();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = widget.orders.where((o) =>
+        (filter == 'Semua' || o.status == filter) &&
+        '${o.id} ${o.customer.name}'.toLowerCase().contains(query.toLowerCase())).toList()
+      ..sort((a, b) => newest ? b.date.compareTo(a.date) : a.date.compareTo(b.date));
+
+    return Scaffold(
+      floatingActionButton: FloatingActionButton(
+          backgroundColor: Pipo.red, foregroundColor: Colors.white, onPressed: add, child: const Icon(Icons.add)),
+      body: Column(children: [
+        _header('Transaksi Outlet', IconButton(
+            onPressed: () => setState(() { searching = !searching; query = ''; }),
+            icon: const Icon(Icons.search, color: Colors.white))),
+        if (searching)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: TextField(autofocus: true, onChanged: (v) => setState(() => query = v),
+                decoration: const InputDecoration(hintText: 'Cari transaksi', isDense: true, border: OutlineInputBorder())),
+          ),
+        Padding(
+          padding: const EdgeInsets.all(10),
+          child: Row(children: [
+            OutlinedButton.icon(onPressed: () => setState(() => newest = !newest),
+                icon: const Icon(Icons.calendar_today, size: 16), label: Text(newest ? 'Terbaru' : 'Terlama')),
+          ]),
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+          child: Row(children: [
+            for (final e in statuses.entries)
+              Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: Badge(
+                  label: Text('${widget.orders.where((o) => e.key == 'Semua' || o.status == e.key).length}'),
+                  child: ChoiceChip(
+                    label: _t(e.key, color: filter == e.key ? Colors.white : e.value),
+                    selected: filter == e.key,
+                    showCheckmark: false,
+                    selectedColor: e.value,
+                    side: BorderSide(color: e.value),
+                    onSelected: (_) => setState(() => filter = e.key),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+        Expanded(
+          child: list.isEmpty
+              ? const EmptyState(icon: Icons.receipt_long, title: 'Belum ada transaksi', subtitle: 'Tekan + untuk menambahkan.')
+              : ListView(padding: const EdgeInsets.fromLTRB(12, 4, 12, 80), children: [
+                  for (final o in list)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(14),
+                      decoration: _box(),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                          _t(o.id, color: Pipo.red),
+                          _t(o.status == 'Selesai' ? 'Lunas' : 'Belum Lunas',
+                              color: o.status == 'Selesai' ? Pipo.green : Pipo.red, bold: true),
+                        ]),
+                        const SizedBox(height: 6),
+                        Row(children: [
+                          Expanded(child: _t(o.customer.name, size: 14, bold: true)),
+                          _t(shortDate(o.date), size: 11),
+                        ]),
+                        const SizedBox(height: 8),
+                        Row(children: [
+                          Expanded(child: _t(o.status, color: statuses[o.status]!, bold: true)),
+                          _t(rupiah(o.price), size: 14, color: Pipo.red, bold: true),
+                        ]),
+                        const Divider(),
+                        Row(children: [
+                          Expanded(child: _t('Estimasi diambil\n${shortDate(o.date.add(const Duration(days: 1)))}\n1 layanan', size: 11)),
+                          OutlinedButton(onPressed: () => detail(o), child: const Text('Lihat Detail')),
+                        ]),
+                      ]),
+                    ),
+                ]),
+        ),
+      ]),
+    );
+  }
+}
+
+// ---------- Status ----------
+class RefStatus extends StatelessWidget {
+  final List<LaundryOrder> orders;
+  final VoidCallback onDetail;
+  const RefStatus({super.key, required this.orders, required this.onDetail});
+
+  @override
+  Widget build(BuildContext context) {
+    final open = orders.where((o) => o.status != 'Selesai');
+    final late = open.where((o) => DateTime.now().difference(o.date).inDays > 2).length;
+    Widget banner(String title, int n, Color c, IconData icon) => Container(
+          height: 130,
+          margin: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.all(16),
+          decoration: _box(c, 16),
+          child: Row(children: [
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              _t(title, size: 13, color: Colors.white, bold: true),
+              const SizedBox(height: 10),
+              Container(
+                  width: 56, height: 56, alignment: Alignment.center,
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+                  child: _t('$n', size: 22, color: Colors.white)),
+            ]),
+            const Spacer(),
+            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Expanded(child: Icon(icon, size: 60, color: Colors.white70)),
+              ActionChip(label: const Text('Lihat Detail  ›'), backgroundColor: Colors.white, onPressed: onDetail),
+            ]),
+          ]),
+        );
+    return Column(children: [
+      _header('Status Orderan'),
+      Expanded(child: ListView(padding: const EdgeInsets.all(18), children: [
+        _t('Hai, Mewing Laundry\nIni pesanan yang harus kamu selesaikan', size: 13, color: Pipo.muted),
+        const SizedBox(height: 16),
+        banner('Selesai', orders.length - open.length, Pipo.purple, Icons.local_laundry_service),
+        banner('Terlambat', late, Pipo.red, Icons.inventory_2),
+        banner('Harus Selesai', open.length, const Color(0xFFF0C75E), Icons.iron),
+      ])),
+    ]);
+  }
+}
+
+// ---------- Akun ----------
+class RefAccount extends StatelessWidget {
+  final VoidCallback onLogout;
+  const RefAccount({super.key, required this.onLogout});
+
+  @override
+  Widget build(BuildContext context) {
+    void open(Widget page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    void soon() => toast(context, 'Fitur belum tersedia.');
+    final items = <(IconData, Color, String, VoidCallback)>[
+      (Icons.person_outline, Pipo.blue, 'Profil Saya', () => open(const ProfileScreen())),
+      (Icons.print_outlined, Pipo.green, 'Printer & Nota', soon),
+      (Icons.lock_open, Colors.orange, 'Ganti Password', soon),
+      (Icons.qr_code, Pipo.purple, 'Berikan Ulasan PlayStore', soon),
+      (Icons.description_outlined, Pipo.green, 'Syarat dan Ketentuan', soon),
+      (Icons.shield_outlined, Colors.pink, 'Kebijakan Privasi', soon),
+      (Icons.info_outline, Colors.orange, 'Tentang Kami', () => open(const AboutScreen())),
+      (Icons.redo, Pipo.blue, 'Bagikan Aplikasi', soon),
+    ];
+    return Column(children: [
+      Container(
+        width: double.infinity, color: Pipo.red, padding: const EdgeInsets.fromLTRB(70, 16, 20, 16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _t('Piposmart  •  Owner', size: 15, color: Colors.white, bold: true),
+          _t('Mewing Laundry', color: Colors.white),
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, children: const [
+            Chip(avatar: Icon(Icons.history), label: Text('Membership 0 Hari')),
+            Chip(label: Text('NO PACKAGE YET')),
+          ]),
+        ]),
+      ),
+      Expanded(child: ListView(padding: const EdgeInsets.all(14), children: [
+        for (final (icon, color, title, tap) in items)
+          Card(color: Colors.white, margin: const EdgeInsets.only(bottom: 6), child: ListTile(
+              dense: true, leading: Icon(icon, color: color), title: Text(title),
+              trailing: const Icon(Icons.chevron_right), onTap: tap)),
+      ])),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          _t('AyoCuci 6.0.2', color: Pipo.muted), _t('#pakeAYOCUCIaja'),
+        ]),
+      ),
+      Padding(
+        padding: const EdgeInsets.all(12),
+        child: FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: Pipo.red, minimumSize: const Size.fromHeight(44)),
+            onPressed: onLogout, icon: const Icon(Icons.logout), label: const Text('KELUAR')),
+      ),
+    ]);
+  }
 }

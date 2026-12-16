@@ -24,10 +24,31 @@ dev_dependencies:
 
   flutter_lints: ^6.0.0
 
+
 flutter:
   uses-material-design: true
 
   assets:
+    # Aset dari HR - AyoCuci
+    - assets/assets/bank/
+    - assets/assets/E-Wallet/
+    - assets/assets/icons/
+    - assets/assets/icons/home/
+    - assets/assets/icons/logo/
+    - assets/assets/icons/notification/
+    - assets/assets/icons/pengeluaran/
+    - assets/assets/icons/setting_screen/
+    - assets/assets/images/
+    - assets/assets/images/layanan/
+    - assets/assets/laporan/
+    - assets/assets/maskot/
+    - assets/assets/no-data/
+    - assets/assets/onboarding/
+    - assets/assets/onboarding/1/
+    - assets/assets/onboarding/2/
+    - assets/assets/onboarding/3/
+
+    # Aset lama - tetap dipertahankan
     - assets/images/
     - assets/images/layanan/
     - assets/bank/
